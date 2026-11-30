@@ -1,124 +1,114 @@
 # Cisco Two-Building Home Lab Network Automation
 
-A hands-on Cisco networking home lab focused on building a two-building network and learning Python-based network automation with Netmiko.
+This project configures a two-building Cisco home lab through local serial console connections, then uses Python and Netmiko for SSH-based automation.
 
-## Project overview
+## Planned devices and management addresses
 
-The lab is planned around two Layer 3 distribution switches, two Layer 2 access switches, and a router. The Python scripts organize the device inventory, connect to Cisco IOS devices over SSH, and create the department VLANs on each building's switches.
-
-## Planned topology
-
-- Building 1: Layer 3 distribution switch (B1-DIST1) and Layer 2 access switch (B1-ACC1).
-- Building 2: Layer 3 distribution switch (B2-DIST2) and Layer 2 access switch (B2-ACC1).
-- Routing: a Cisco router (ROUTER1) connecting the building networks.
-
-## Device inventory
-
-| Device | Role | Management IP |
+| Device | Role | Planned management address |
 |---|---|---|
-| B1-DIST1 | Building 1 Layer 3 distribution switch | 10.10.99.11 |
-| B2-DIST2 | Building 2 Layer 3 distribution switch | 10.10.99.12 |
-| B1-ACC1 | Building 1 Layer 2 access switch | 10.10.99.13 |
-| B2-ACC1 | Building 2 Layer 2 access switch | 10.10.99.14 |
-| ROUTER1 | Router | 10.10.99.1 |
+| B1-DIST1 | Building 1 Layer 3 switch | 10.10.99.11/24 |
+| B2-DIST2 | Building 2 Layer 3 switch | 10.10.99.12/24 |
+| B1-ACC1 | Building 1 Layer 2 switch | 10.10.99.13/24 |
+| B2-ACC1 | Building 2 Layer 2 switch | 10.10.99.14/24 |
+| ROUTER1 | Router | 10.10.99.1/24 |
 
-These are the planned management addresses recorded for the project. Confirm that they match the actual IP addresses configured on your devices before running the scripts. The values in `Devices.py` are connection destinations; the scripts do not assign these management IP addresses.
+These addresses are a proposed plan, not confirmed settings. Check for conflicts and verify the subnet, topology, interface names, and routing design before applying them.
 
 ## VLAN plan
 
-### Building 1
+Building 1:
+- VLAN 10: SOFTWARE_ENGINEERING
+- VLAN 11: SECURITY_ENGINEERING
+- VLAN 12: NETWORK_ENGINEERING
 
-| VLAN ID | Department |
-|---:|---|
-| 10 | Software Engineering |
-| 11 | Security Engineering |
-| 12 | Network Engineering |
+Building 2:
+- VLAN 20: HUMAN_RESOURCES
+- VLAN 21: MANAGEMENT
+- VLAN 22: ADMINISTRATION
 
-### Building 2
+Management VLAN: VLAN 99.
 
-| VLAN ID | Department |
-|---:|---|
-| 20 | Human Resources |
-| 21 | Management |
-| 22 | Administration |
+## Files
 
-The VLAN script creates the corresponding building's VLANs on both that building's Layer 3 distribution switch and Layer 2 access switch.
+- `Devices.py`: device roles, management IP plan, and VLAN dictionaries.
+- `devices_local.py`: local serial console settings and SSH credentials; do not commit.
+- `initial_device_setup.py`: first-time console setup for hostname, management IP, and SSH.
+- `connect.py`: SSH connectivity test after initial setup.
+- `configure_vlan.py`: creates the planned departmental VLANs on the switches.
+- `requirements.txt`: Python dependencies.
 
-## Repository files
+## Local setup
 
-| File | Purpose |
-|---|---|
-| `Devices.py` | Stores device names, management IPs, and VLAN dictionaries. |
-| `devices_local.py` | Local-only SSH credentials. This file is created on your computer and is excluded from Git. |
-| `configure_vlan.py` | Connects to the four switches and creates/saves the planned VLANs. |
-| `connect.py` | Tests SSH connectivity and displays each device prompt without changing configuration. |
-| `requirements.txt` | Lists the Python dependencies. |
-
-## Setup
-
-1. Install Python 3.
-2. Clone this repository.
-3. Create and activate a virtual environment (recommended).
-4. Install Netmiko:
+Install Netmiko:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-5. Confirm that the management IP addresses in `Devices.py` match your actual devices.
-6. Confirm SSH is enabled and your computer can reach the devices.
-7. In the same folder as `Devices.py`, create a file named `devices_local.py` with this structure:
+Create a local file named `devices_local.py` in the same directory:
 
 ```python
+console_settings = {
+    "port": "COM3",       # Replace with the COM port shown in Device Manager.
+    "baudrate": 9600,
+    "timeout": 10,
+}
+
+ssh_username = "YOUR_SSH_USERNAME"
+ssh_password = "YOUR_SSH_PASSWORD"
+
 credentials = {
-    "username": "YOUR_SSH_USERNAME",
-    "password": "YOUR_SSH_PASSWORD",
-    # Add this only if your devices have an enable secret:
-    # "secret": "YOUR_ENABLE_SECRET",
+    "username": ssh_username,
+    "password": ssh_password,
+    # "secret": "YOUR_ENABLE_SECRET",  # Include if the devices use an enable secret.
 }
 ```
 
-Replace the placeholders with your own lab credentials. Do not put real credentials in `Devices.py`, README, or any file that is committed to GitHub. The `.gitignore` file excludes `devices_local.py` from Git tracking. Keep this file on your own computer only.
+This file is excluded by `.gitignore`. Keep your actual credentials out of GitHub. Use the correct serial port for the console cable and confirm the device console speed.
 
-## Run the scripts
+## First-time setup over console
 
-### 1. Test SSH connectivity
+Connect one device at a time by console. Before running the setup script:
+- Confirm that the serial port and baud rate are correct.
+- Confirm the IP addresses are unused and match your design.
+- Confirm the router interface name. The sample value in `Devices.py` is only a placeholder.
+- Ensure VLAN 99 has an active Layer 2 path so the switch management SVIs can come up.
+- Confirm the Layer 2 switches' default gateways are correct for your actual management network.
+
+Run:
+
+```bash
+python initial_device_setup.py
+```
+
+The script connects through a serial console and applies the setup to each device in the inventory. The console device's local serial port is shared, so the script assumes that the device currently connected is the device being configured. For a safe first run, connect one device at a time and temporarily keep only that device in `Devices.device_setup`, or adjust the script to select a single device. Do not run it with one cable attached while multiple devices are in the loop.
+
+The script configures a VLAN 99 SVI on the switches and a physical interface on ROUTER1. It creates local SSH user access and enables SSH on the devices.
+
+## Verify SSH
+
+After the IP addressing and management path are working, run:
 
 ```bash
 python connect.py
 ```
 
-The script reads the username and password from `devices_local.py`, connects to the four switches and router, displays each prompt, and disconnects. It does not make configuration changes.
+## Configure departmental VLANs
 
-### 2. Create VLANs on the switches
+After the SSH test works, run:
 
 ```bash
 python configure_vlan.py
 ```
 
-The script asks you to type `CONFIGURE` before making changes. It then reads the same saved credentials from `devices_local.py` without asking you to re-enter them.
+Type `CONFIGURE` to proceed. It creates the Building 1 VLANs on both Building 1 switches and the Building 2 VLANs on both Building 2 switches, then saves each configuration.
 
-It creates these VLANs:
+## Important limitations
 
-- On B1-DIST1 and B1-ACC1: VLANs 10, 11, and 12.
-- On B2-DIST2 and B2-ACC1: VLANs 20, 21, and 22.
+- A switch SVI can remain down until VLAN 99 exists and an active port in that VLAN is up.
+- The two distribution switch gateway addresses listed for the access switches are assumptions. Confirm the routing and management VLAN design.
+- The router interface name and connection to the management network must be confirmed on the actual router.
+- This initial script does not configure switch uplink trunks, routed links, VLAN 10-12/20-22 gateway interfaces, inter-VLAN routing, or DHCP.
+- Cisco IOS models and versions can differ; verify the commands on your devices before applying.
 
-After sending the VLAN commands, it saves each switch's configuration to startup configuration. When an enable secret is included in `devices_local.py`, the script enters enable mode before sending configuration commands.
-
-## Current scope and next steps
-
-The VLAN automation currently creates VLAN IDs and names. It does not configure management IP addresses, routed interfaces, SVIs, access ports, trunk ports, routing, or inter-VLAN routing. Those require additional interface and addressing details and will be added as separate steps.
-
-The router is included in the device inventory and SSH connectivity test, but this VLAN-creation script does not configure the router.
-
-## Safety and testing
-
-- Verify device names, IP addresses, credentials, and VLAN assignments before running the configuration script.
-- Test connectivity with `python connect.py` first.
-- Run configuration automation only against your home lab devices.
-- The VLAN script changes the running configuration and saves it to startup configuration on each switch it successfully configures.
-- Never commit passwords, enable secrets, SSH keys, or API tokens.
-
-## Skills practiced
-
-Cisco IOS • VLANs • Layer 2 and Layer 3 switching • Routing • Python • Netmiko • SSH • Network automation
+Only run configuration scripts on your own lab devices. Test with one device first and inspect the result before moving on.
