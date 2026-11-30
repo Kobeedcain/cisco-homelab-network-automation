@@ -4,11 +4,10 @@ __pycache__/
 .venv/
 venv/
 
-# Local credentials (never commit these)
+# Local credentials and serial port settings (never commit these)
 devices_local.py
 
 # Local secrets and environment files
 .env
 .env.*
-devices_local.py
 secrets.py
