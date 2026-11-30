@@ -1,22 +1,20 @@
-import getpass
-
 from netmiko import ConnectHandler
 import Devices
+import devices_local
 
 
-def connect_to_devices(device_inventory, credentials):
-    """Connect to each device in an inventory, show its prompt, and disconnect.
+def connect_to_devices(device_inventory):
+    """Test SSH connectivity to each device, then disconnect."""
 
-    This is a connectivity test only. It does not change device configuration.
-    """
     for device_name, device in device_inventory.items():
         connection = None
 
         try:
             print(f"Connecting to {device_name} ({device['host']})...")
 
+            # Copy the device details, then add credentials from the local file.
             connection_details = device.copy()
-            connection_details.update(credentials)
+            connection_details.update(devices_local.credentials)
 
             connection = ConnectHandler(**connection_details)
             print(f"Connected to {device_name}.")
@@ -32,13 +30,5 @@ def connect_to_devices(device_inventory, credentials):
 
 
 if __name__ == "__main__":
-    username = input("SSH username: ")
-    password = getpass.getpass("SSH password: ")
-
-    credentials = {
-        "username": username,
-        "password": password,
-    }
-
-    connect_to_devices(Devices.switches, credentials)
-    connect_to_devices(Devices.routers, credentials)
+    connect_to_devices(Devices.switches)
+    connect_to_devices(Devices.routers)
