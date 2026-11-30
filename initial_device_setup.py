@@ -90,7 +90,7 @@ def configure_device(device_name, device):
             # same management subnet as the switches.
             commands.extend([
                 f"interface {device['management_interface']}",
-                f"ip address {device['management_ip']} 255.255.255.0",
+                f"ip address {device['management_ip']} {device['subnet_mask']}",
                 "no shutdown",
                 "exit",
             ])
