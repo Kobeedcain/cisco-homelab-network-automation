@@ -1,7 +1,8 @@
 # Device inventory for the Cisco home lab.
-# Update the IP addresses and device_type values to match your actual lab.
-# Add credentials locally before running; never commit passwords to GitHub.
+# Keep real credentials local. Never commit passwords to GitHub.
 
+# Replace the username/password placeholders in your LOCAL copy.
+# The host values are the planned management IPs; verify they match your lab.
 switches = {
     "B1-DIST1": {
         "device_type": "cisco_ios",
@@ -49,4 +50,15 @@ building2_vlans = {
     20: "HUMAN_RESOURCES",
     21: "MANAGEMENT",
     22: "ADMINISTRATION",
+}
+
+# Both switches in each building receive that building's VLANs.
+building1_switches = {
+    "B1-DIST1": switches["B1-DIST1"],
+    "B1-ACC1": switches["B1-ACC1"],
+}
+
+building2_switches = {
+    "B2-DIST2": switches["B2-DIST2"],
+    "B2-ACC1": switches["B2-ACC1"],
 }
