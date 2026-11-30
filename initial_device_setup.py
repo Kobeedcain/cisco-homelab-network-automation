@@ -75,7 +75,7 @@ def configure_device(device_name, device):
                 "vlan 99",
                 "name MANAGEMENT",
                 "interface vlan 99",
-                f"ip address {device['management_ip']} 255.255.255.0",
+                f"ip address {device['management_ip']} {device['subnet_mask']}",
                 "no shutdown",
                 "exit",
             ])
