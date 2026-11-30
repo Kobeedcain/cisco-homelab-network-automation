@@ -1,33 +1,51 @@
-# Device inventory for the Cisco home lab.
-# These are planned management addresses. Verify them against your actual lab.
+# Proposed device setup plan for the Cisco home lab.
+# Confirm these IP addresses, gateways, and interface names before use.
 
-switches = {
+device_setup = {
     "B1-DIST1": {
         "device_type": "cisco_ios",
-        "host": "10.10.99.11",
+        "role": "layer3",
+        "management_ip": "10.10.99.11",
     },
     "B2-DIST2": {
         "device_type": "cisco_ios",
-        "host": "10.10.99.12",
+        "role": "layer3",
+        "management_ip": "10.10.99.12",
     },
     "B1-ACC1": {
         "device_type": "cisco_ios",
-        "host": "10.10.99.13",
+        "role": "layer2",
+        "management_ip": "10.10.99.13",
+        "default_gateway": "10.10.99.11",
     },
     "B2-ACC1": {
         "device_type": "cisco_ios",
-        "host": "10.10.99.14",
+        "role": "layer2",
+        "management_ip": "10.10.99.14",
+        "default_gateway": "10.10.99.12",
     },
+    "ROUTER1": {
+        "device_type": "cisco_ios",
+        "role": "router",
+        "management_ip": "10.10.99.1",
+        # Replace with the actual router interface connected to the management network.
+        "management_interface": "GigabitEthernet0/0",
+    },
+}
+
+# SSH inventories used by connect.py and configure_vlan.py after console setup.
+switches = {
+    name: {"device_type": "cisco_ios", "host": settings["management_ip"]}
+    for name, settings in device_setup.items()
+    if settings["role"] in ("layer2", "layer3")
 }
 
 routers = {
-    "ROUTER1": {
-        "device_type": "cisco_ios",
-        "host": "10.10.99.1",
-    },
+    name: {"device_type": "cisco_ios", "host": settings["management_ip"]}
+    for name, settings in device_setup.items()
+    if settings["role"] == "router"
 }
 
-# Department VLANs grouped by building.
 building1_vlans = {
     10: "SOFTWARE_ENGINEERING",
     11: "SECURITY_ENGINEERING",
@@ -40,7 +58,6 @@ building2_vlans = {
     22: "ADMINISTRATION",
 }
 
-# Both switches in each building receive that building's VLANs.
 building1_switches = {
     "B1-DIST1": switches["B1-DIST1"],
     "B1-ACC1": switches["B1-ACC1"],
