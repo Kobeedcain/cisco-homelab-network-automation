@@ -69,6 +69,8 @@ credentials = {
     "username": ssh_username,
     "password": ssh_password,
 }
+if enable_secret:
+    credentials["secret"] = enable_secret
 ```
 
 Netmiko's serial connection uses the `cisco_ios_serial` device type and serial settings. The standard Cisco console speed is often 9600 baud, but verify your device settings. Do not commit `devices_local.py` or real passwords to GitHub.
