@@ -1,0 +1,52 @@
+# Device inventory for the Cisco home lab.
+# Update the IP addresses and device_type values to match your actual lab.
+# Add credentials locally before running; never commit passwords to GitHub.
+
+switches = {
+    "B1-DIST1": {
+        "device_type": "cisco_ios",
+        "host": "10.10.99.11",
+        "username": "YOUR_USERNAME",
+        "password": "YOUR_PASSWORD",
+    },
+    "B2-DIST2": {
+        "device_type": "cisco_ios",
+        "host": "10.10.99.12",
+        "username": "YOUR_USERNAME",
+        "password": "YOUR_PASSWORD",
+    },
+    "B1-ACC1": {
+        "device_type": "cisco_ios",
+        "host": "10.10.99.13",
+        "username": "YOUR_USERNAME",
+        "password": "YOUR_PASSWORD",
+    },
+    "B2-ACC1": {
+        "device_type": "cisco_ios",
+        "host": "10.10.99.14",
+        "username": "YOUR_USERNAME",
+        "password": "YOUR_PASSWORD",
+    },
+}
+
+routers = {
+    "ROUTER1": {
+        "device_type": "cisco_ios",
+        "host": "10.10.99.1",
+        "username": "YOUR_USERNAME",
+        "password": "YOUR_PASSWORD",
+    },
+}
+
+# Department VLANs grouped by building.
+building1_vlans = {
+    10: "SOFTWARE_ENGINEERING",
+    11: "SECURITY_ENGINEERING",
+    12: "NETWORK_ENGINEERING",
+}
+
+building2_vlans = {
+    20: "HUMAN_RESOURCES",
+    21: "MANAGEMENT",
+    22: "ADMINISTRATION",
+}
