@@ -49,6 +49,7 @@ The VLAN script creates the corresponding building's VLANs on both that building
 | File | Purpose |
 |---|---|
 | `Devices.py` | Stores device names, management IPs, and VLAN dictionaries. |
+| `devices_local.py` | Local-only SSH credentials. This file is created on your computer and is excluded from Git. |
 | `configure_vlan.py` | Connects to the four switches and creates/saves the planned VLANs. |
 | `connect.py` | Tests SSH connectivity and displays each device prompt without changing configuration. |
 | `requirements.txt` | Lists the Python dependencies. |
@@ -66,7 +67,18 @@ python -m pip install -r requirements.txt
 
 5. Confirm that the management IP addresses in `Devices.py` match your actual devices.
 6. Confirm SSH is enabled and your computer can reach the devices.
-7. Have your SSH username and password ready. The scripts prompt for credentials when they run, so passwords are not stored in `Devices.py` or committed to GitHub.
+7. In the same folder as `Devices.py`, create a file named `devices_local.py` with this structure:
+
+```python
+credentials = {
+    "username": "YOUR_SSH_USERNAME",
+    "password": "YOUR_SSH_PASSWORD",
+    # Add this only if your devices have an enable secret:
+    # "secret": "YOUR_ENABLE_SECRET",
+}
+```
+
+Replace the placeholders with your own lab credentials. Do not put real credentials in `Devices.py`, README, or any file that is committed to GitHub. The `.gitignore` file excludes `devices_local.py` from Git tracking. Keep this file on your own computer only.
 
 ## Run the scripts
 
@@ -76,7 +88,7 @@ python -m pip install -r requirements.txt
 python connect.py
 ```
 
-Enter your SSH username and password when prompted. The script connects to the four switches and router, displays each prompt, and disconnects. It does not make configuration changes.
+The script reads the username and password from `devices_local.py`, connects to the four switches and router, displays each prompt, and disconnects. It does not make configuration changes.
 
 ### 2. Create VLANs on the switches
 
@@ -84,14 +96,14 @@ Enter your SSH username and password when prompted. The script connects to the f
 python configure_vlan.py
 ```
 
-The script asks you to type `CONFIGURE` before making changes. It then prompts for your SSH username, SSH password, and enable secret (press Enter if no enable secret is configured).
+The script asks you to type `CONFIGURE` before making changes. It then reads the same saved credentials from `devices_local.py` without asking you to re-enter them.
 
 It creates these VLANs:
 
 - On B1-DIST1 and B1-ACC1: VLANs 10, 11, and 12.
 - On B2-DIST2 and B2-ACC1: VLANs 20, 21, and 22.
 
-After sending the VLAN commands, it saves each switch's configuration to startup configuration.
+After sending the VLAN commands, it saves each switch's configuration to startup configuration. When an enable secret is included in `devices_local.py`, the script enters enable mode before sending configuration commands.
 
 ## Current scope and next steps
 
