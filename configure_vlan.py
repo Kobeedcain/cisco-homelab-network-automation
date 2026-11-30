@@ -1,10 +1,9 @@
-import getpass
-
 from netmiko import ConnectHandler
 import Devices
+import devices_local
 
 
-def configure_switches(device_inventory, vlan_inventory, building_name, credentials):
+def configure_switches(device_inventory, vlan_inventory, building_name):
     """Create the VLANs for one building on each listed switch."""
 
     for switch_name, device in device_inventory.items():
@@ -13,12 +12,15 @@ def configure_switches(device_inventory, vlan_inventory, building_name, credenti
         try:
             print(f"\nConnecting to {switch_name} ({device['host']})...")
 
-            # Add the credentials at run time; they are not stored in Devices.py.
+            # Copy the device details, then add credentials from the local file.
             connection_details = device.copy()
-            connection_details.update(credentials)
+            connection_details.update(devices_local.credentials)
 
             connection = ConnectHandler(**connection_details)
-            connection.enable()
+
+            # Enter enable mode only when an enable secret is provided.
+            if devices_local.credentials.get("secret"):
+                connection.enable()
 
             # Build the Cisco IOS commands from the VLAN dictionary.
             commands = []
@@ -54,32 +56,16 @@ if __name__ == "__main__":
     confirmation = input("\nType CONFIGURE to continue: ")
 
     if confirmation == "CONFIGURE":
-        username = input("SSH username: ")
-        password = getpass.getpass("SSH password: ")
-        enable_secret = getpass.getpass(
-            "Enable secret (press Enter if none is configured): "
-        )
-
-        credentials = {
-            "username": username,
-            "password": password,
-        }
-
-        if enable_secret:
-            credentials["secret"] = enable_secret
-
         configure_switches(
             Devices.building1_switches,
             Devices.building1_vlans,
             "Building 1",
-            credentials,
         )
 
         configure_switches(
             Devices.building2_switches,
             Devices.building2_vlans,
             "Building 2",
-            credentials,
         )
 
         print("\nVLAN configuration process finished. Review the output above.")
