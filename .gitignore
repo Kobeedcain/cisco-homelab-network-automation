@@ -4,6 +4,9 @@ __pycache__/
 .venv/
 venv/
 
+# Local credentials (never commit these)
+devices_local.py
+
 # Local secrets and environment files
 .env
 .env.*
