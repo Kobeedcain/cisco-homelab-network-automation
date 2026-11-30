@@ -10,4 +10,5 @@ devices_local.py
 # Local secrets and environment files
 .env
 .env.*
+devices_local.py
 secrets.py
