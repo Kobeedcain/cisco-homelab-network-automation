@@ -8,44 +8,66 @@ def configure_device(device_name, device):
 
     connection = None
 
+    # Support the earlier local credentials-only file while allowing serial
+    # and console-login settings to be added as needed.
+    old_credentials = getattr(devices_local, "credentials", {})
+    serial_settings = getattr(
+        devices_local,
+        "serial_settings",
+        {"port": "COM3", "baudrate": 9600, "timeout": 10},
+    )
+    console_login = getattr(devices_local, "console_login", {})
+    ssh_username = getattr(
+        devices_local, "ssh_username",
+        old_credentials.get("username", ""),
+    )
+    ssh_password = getattr(
+        devices_local, "ssh_password",
+        old_credentials.get("password", ""),
+    )
+    enable_secret = getattr(
+        devices_local, "enable_secret",
+        old_credentials.get("secret", ""),
+    )
+
+    if not ssh_username or not ssh_password:
+        print(
+            "Add ssh_username and ssh_password to devices_local.py "
+            "(or provide them in its credentials dictionary)."
+        )
+        return
+
     try:
         print(f"\nOpening the local console for {device_name}...")
 
         connection_details = {
             "device_type": "cisco_ios_serial",
-            "serial_settings": devices_local.serial_settings,
+            "serial_settings": serial_settings,
             "fast_cli": False,
         }
+        connection_details.update(console_login)
 
-        # Optional credentials if the console line itself requires login.
-        connection_details.update(devices_local.console_login)
-
-        # Netmiko uses this secret if it needs to enter privileged EXEC mode.
-        if devices_local.enable_secret:
-            connection_details["secret"] = devices_local.enable_secret
+        if enable_secret:
+            connection_details["secret"] = enable_secret
 
         connection = ConnectHandler(**connection_details)
 
         prompt = connection.find_prompt()
         if prompt.strip().endswith(">"):
-            if not devices_local.enable_secret:
-                raise RuntimeError(
-                    "The device is at user EXEC mode (>). Add its enable password "
-                    "to devices_local.enable_secret, then run this script again."
-                )
+            # This also works when the device has no enable password.
             connection.enable()
-        elif not prompt.strip().endswith("#"):
+            prompt = connection.find_prompt()
+
+        if not prompt.strip().endswith("#"):
             raise RuntimeError(
-                f"Unexpected device prompt: {prompt!r}. Check the console session."
+                f"Could not reach privileged EXEC mode. Current prompt: {prompt!r}. "
+                "Check the console login and enable password."
             )
 
         commands = [
             f"hostname {device_name}",
             "ip domain-name homelab.local",
-            (
-                f"username {devices_local.ssh_username} "
-                f"privilege 15 secret {devices_local.ssh_password}"
-            ),
+            f"username {ssh_username} privilege 15 secret {ssh_password}",
         ]
 
         if device["role"] in ("layer2", "layer3"):
@@ -73,7 +95,7 @@ def configure_device(device_name, device):
                 "exit",
             ])
 
-        # Check whether an RSA key already exists to avoid overwriting one.
+        # Do not regenerate RSA keys if the device already has a key pair.
         key_output = connection.send_command("show crypto key mypubkey rsa")
         if "key name:" not in key_output.lower():
             commands.append("crypto key generate rsa modulus 2048")
