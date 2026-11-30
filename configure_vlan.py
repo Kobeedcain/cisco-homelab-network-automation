@@ -1,30 +1,68 @@
-# VLAN plan for each building.
-# This file currently stores the VLAN definitions; it does not connect
-# to devices or apply configuration yet.
+import getpass
 
-building1_vlans = {
-    10: "SOFTWARE_ENGINEERING",
-    11: "SECURITY_ENGINEERING",
-    12: "NETWORK_ENGINEERING",
-}
-
-building2_vlans = {
-    20: "HUMAN_RESOURCES",
-    21: "MANAGEMENT",
-    22: "ADMINISTRATION",
-}
+from netmiko import ConnectHandler
+import Devices
 
 
-def display_vlans():
-    """Print the VLANs planned for each building."""
-    print("Building 1 VLANs:")
-    for vlan_id, vlan_name in building1_vlans.items():
-        print(f"VLAN {vlan_id}: {vlan_name}")
+def configure_switches(device_inventory, vlan_inventory, building_name):
+    """Create the VLANs for one building on each listed switch."""
 
-    print("\nBuilding 2 VLANs:")
-    for vlan_id, vlan_name in building2_vlans.items():
-        print(f"VLAN {vlan_id}: {vlan_name}")
+    for switch_name, device in device_inventory.items():
+        connection = None
+
+        try:
+            print(f"\nConnecting to {switch_name} ({device['host']})...")
+            connection = ConnectHandler(**device)
+
+            # Enter privileged EXEC mode if the login did not already do so.
+            connection.enable()
+
+            # Build the Cisco IOS commands from the VLAN dictionary.
+            commands = []
+
+            for vlan_id, vlan_name in vlan_inventory.items():
+                commands.append(f"vlan {vlan_id}")
+                commands.append(f"name {vlan_name}")
+
+            print(f"Applying {building_name} VLANs to {switch_name}...")
+            output = connection.send_config_set(commands)
+            print(output)
+
+            # Save the running configuration to startup configuration.
+            save_output = connection.save_config()
+            print(save_output)
+
+            print(f"{switch_name}: VLAN configuration completed.")
+
+        except Exception as error:
+            print(f"{switch_name}: configuration failed: {error}")
+
+        finally:
+            if connection is not None:
+                connection.disconnect()
+                print(f"Disconnected from {switch_name}.")
 
 
 if __name__ == "__main__":
-    display_vlans()
+    print("This script will create the planned VLANs on the four switches.")
+    print("It will also save each switch configuration.")
+    print("It does not configure IP addresses, switch ports, trunks, or routing.")
+
+    confirmation = input("\nType CONFIGURE to continue: ")
+
+    if confirmation == "CONFIGURE":
+        configure_switches(
+            Devices.building1_switches,
+            Devices.building1_vlans,
+            "Building 1",
+        )
+
+        configure_switches(
+            Devices.building2_switches,
+            Devices.building2_vlans,
+            "Building 2",
+        )
+
+        print("\nVLAN configuration process finished. Review the output above.")
+    else:
+        print("No changes were made.")
