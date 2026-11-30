@@ -4,7 +4,7 @@ from netmiko import ConnectHandler
 import Devices
 
 
-def configure_switches(device_inventory, vlan_inventory, building_name):
+def configure_switches(device_inventory, vlan_inventory, building_name, credentials):
     """Create the VLANs for one building on each listed switch."""
 
     for switch_name, device in device_inventory.items():
@@ -12,9 +12,12 @@ def configure_switches(device_inventory, vlan_inventory, building_name):
 
         try:
             print(f"\nConnecting to {switch_name} ({device['host']})...")
-            connection = ConnectHandler(**device)
 
-            # Enter privileged EXEC mode if the login did not already do so.
+            # Add the credentials at run time; they are not stored in Devices.py.
+            connection_details = device.copy()
+            connection_details.update(credentials)
+
+            connection = ConnectHandler(**connection_details)
             connection.enable()
 
             # Build the Cisco IOS commands from the VLAN dictionary.
@@ -51,16 +54,32 @@ if __name__ == "__main__":
     confirmation = input("\nType CONFIGURE to continue: ")
 
     if confirmation == "CONFIGURE":
+        username = input("SSH username: ")
+        password = getpass.getpass("SSH password: ")
+        enable_secret = getpass.getpass(
+            "Enable secret (press Enter if none is configured): "
+        )
+
+        credentials = {
+            "username": username,
+            "password": password,
+        }
+
+        if enable_secret:
+            credentials["secret"] = enable_secret
+
         configure_switches(
             Devices.building1_switches,
             Devices.building1_vlans,
             "Building 1",
+            credentials,
         )
 
         configure_switches(
             Devices.building2_switches,
             Devices.building2_vlans,
             "Building 2",
+            credentials,
         )
 
         print("\nVLAN configuration process finished. Review the output above.")
